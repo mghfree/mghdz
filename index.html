@@ -147,6 +147,13 @@
       width: 100%;
     }
 
+    .municipality-note {
+      margin: 0 0 14px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
     .game-head {
       display: flex;
       align-items: center;
@@ -436,6 +443,7 @@
       </div>
       <div class="top-actions">
         <button class="icon-button" id="soundButton" aria-label="Toggle sound">♪</button>
+        <button class="icon-button" id="voiceButton" aria-label="Toggle Arabic voice assistant" title="المساعد الصوتي العربي">مـ</button>
         <button class="icon-button" id="restartButton" aria-label="Restart game">↻</button>
       </div>
     </header>
@@ -453,6 +461,7 @@
       </aside>
 
       <section class="game" aria-label="Mental arithmetic game">
+        <p class="municipality-note" lang="ar" dir="rtl">سلام لكل بلديه تيارت مغيلة. خريطة البلدية</p>
         <div class="game-head">
           <div class="difficulty" aria-label="Difficulty">
             <button class="active" data-difficulty="easy">Easy</button>
@@ -526,6 +535,7 @@
       difficulty: "easy",
       running: false,
       sound: true,
+      arabicVoice: true,
       timer: null
     };
 
@@ -553,6 +563,45 @@
 
     function randomInt(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function speakArabic(text, onfinish) {
+      if (!state.arabicVoice || !("speechSynthesis" in window)) return null;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      utterance.voice = voices.find(voice => /^ar(-|$)/i.test(voice.lang))
+        || voices.find(voice => /Arabic|العربية/i.test(voice.name))
+        || null;
+      utterance.lang = "ar";
+      utterance.rate = 0.8;
+      utterance.pitch = 1;
+      utterance.onend = onfinish;
+      utterance.onerror = onfinish;
+      window.speechSynthesis.speak(utterance);
+      return utterance;
+    }
+
+    function speakThenNextProblem(text) {
+      const utterance = speakArabic(text, () => {
+        if (state.running) makeProblem();
+      });
+      if (!utterance) {
+        setTimeout(() => {
+          if (state.running) makeProblem();
+        }, 280);
+      }
+    }
+
+    function arabicOperator(op) {
+      if (op === "+") return "زائد";
+      if (op === "-") return "ناقص";
+      if (op === "×") return "في";
+      return "على";
+    }
+
+    function readProblem(a, b, op) {
+      speakArabic(`السؤال: ${a} ${arabicOperator(op)} ${b}. ما الجواب؟`);
     }
 
     function makeProblem() {
@@ -598,6 +647,7 @@
       state.solution = solution;
       state.answer = "";
       els.answer.textContent = "";
+      if (state.running) readProblem(a, b, op);
     }
 
     function updateStats() {
@@ -612,6 +662,7 @@
     function beep(ok) {
       if (!state.sound) return;
       try {
+        const duration = 0.4;
         const context = new AudioContext();
         const oscillator = context.createOscillator();
         const gain = context.createGain();
@@ -620,9 +671,9 @@
         oscillator.frequency.value = ok ? 520 : 180;
         oscillator.type = ok ? "sine" : "triangle";
         gain.gain.setValueAtTime(.08, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .12);
+        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + duration);
         oscillator.start();
-        oscillator.stop(context.currentTime + .12);
+        oscillator.stop(context.currentTime + duration);
       } catch (_) {}
     }
 
@@ -636,7 +687,8 @@
       if (!state.running || state.answer === "") return;
 
       state.answered++;
-      if (Number(state.answer) === state.solution) {
+      const isCorrect = Number(state.answer) === state.solution;
+      if (isCorrect) {
         state.correct++;
         state.streak++;
         const bonus = state.streak > 0 && state.streak % 5 === 0 ? 5 : 0;
@@ -646,6 +698,7 @@
         els.card.classList.remove("pop");
         void els.card.offsetWidth;
         els.card.classList.add("pop");
+        speakThenNextProblem(bonus ? "ممتاز! إجابة رائعة." : "أحسنت! إجابة صحيحة.");
       } else {
         state.streak = 0;
         showFeedback(String(state.solution), false);
@@ -653,9 +706,9 @@
         els.card.classList.remove("shake");
         void els.card.offsetWidth;
         els.card.classList.add("shake");
+        speakThenNextProblem(`إجابة خاطئة. الإجابة الصحيحة هي ${state.solution}.`);
       }
       updateStats();
-      setTimeout(makeProblem, 280);
     }
 
     function handleKey(key) {
@@ -724,6 +777,7 @@
       els.modalText.textContent = `${state.score} points · ${state.correct} correct · ${els.accuracy.textContent} accuracy`;
       els.startButton.textContent = "Play again";
       els.overlay.classList.remove("hidden");
+      speakArabic(`انتهى الوقت. سجلت ${state.score} نقطة، مع ${state.correct} إجابة صحيحة.`);
     }
 
     els.startButton.addEventListener("click", startGame);
@@ -731,6 +785,16 @@
     document.getElementById("soundButton").addEventListener("click", event => {
       state.sound = !state.sound;
       event.currentTarget.textContent = state.sound ? "♪" : "×";
+    });
+    document.getElementById("voiceButton").addEventListener("click", event => {
+      state.arabicVoice = !state.arabicVoice;
+      event.currentTarget.textContent = state.arabicVoice ? "مـ" : "×";
+      event.currentTarget.setAttribute(
+        "aria-label",
+        state.arabicVoice ? "Disable Arabic voice assistant" : "Enable Arabic voice assistant"
+      );
+      if (state.arabicVoice) speakArabic("تم تشغيل المساعد الصوتي العربي.");
+      else window.speechSynthesis?.cancel();
     });
 
     makeProblem();
