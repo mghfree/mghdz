@@ -1,1 +1,540 @@
 
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Pulse Dash</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f7f5ff;
+      --muted: #a6a2b8;
+      --purple: #9b87ff;
+      --pink: #ff7ab6;
+      --yellow: #ffd166;
+      --panel: rgba(22, 20, 38, 0.82);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(155, 135, 255, 0.16), transparent 28rem),
+        radial-gradient(circle at 85% 80%, rgba(255, 122, 182, 0.12), transparent 24rem),
+        #0d0c16;
+    }
+
+    .shell {
+      width: min(720px, calc(100vw - 28px));
+      height: min(780px, calc(100vh - 28px));
+      min-height: 560px;
+      margin: 14px auto;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      min-height: 52px;
+      padding: 8px 12px 8px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .brand span { color: var(--pink); }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .stat {
+      min-width: 52px;
+    }
+
+    .stat-label {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 850;
+    }
+
+    .icon-button {
+      justify-self: end;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      font-size: 17px;
+    }
+
+    .arena {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      background:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px),
+        rgba(10, 9, 20, 0.74);
+      background-size: 32px 32px;
+      box-shadow: inset 0 0 80px rgba(155, 135, 255, 0.04);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(13, 12, 22, 0.72);
+      backdrop-filter: blur(8px);
+      transition: opacity 180ms ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: min(390px, 100%);
+      text-align: center;
+      padding: 30px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 24px;
+      background: rgba(22, 20, 38, 0.92);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+    }
+
+    .eyebrow {
+      color: var(--pink);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 8px 0 10px;
+      font-size: clamp(42px, 10vw, 68px);
+      line-height: 0.92;
+      letter-spacing: -0.07em;
+    }
+
+    .card p {
+      max-width: 300px;
+      margin: 14px auto 22px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .primary {
+      min-width: 180px;
+      height: 52px;
+      border: 0;
+      border-radius: 16px;
+      color: #171320;
+      background: linear-gradient(135deg, var(--yellow), #ffaf69);
+      box-shadow: 0 12px 30px rgba(255, 209, 102, 0.18);
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .primary:active { transform: translateY(1px); }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 34px;
+      padding: 0 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .lives {
+      display: flex;
+      gap: 7px;
+    }
+
+    .heart {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--pink);
+      box-shadow: 0 0 12px rgba(255, 122, 182, 0.5);
+      transition: 180ms ease;
+    }
+
+    .heart.lost {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: none;
+    }
+
+    @media (max-width: 520px) {
+      .shell {
+        width: calc(100vw - 16px);
+        height: calc(100vh - 16px);
+        margin: 8px auto;
+      }
+      .topbar {
+        grid-template-columns: auto 1fr auto;
+      }
+      .brand { font-size: 11px; }
+      .stats { justify-content: center; gap: 8px; }
+      .stat { min-width: 44px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">Pulse<span>Dash</span></div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Time</span>
+          <span class="stat-value" id="time">30</span>
+        </div>
+      </div>
+      <button class="icon-button" id="sound" aria-label="Toggle sound">♪</button>
+    </header>
+
+    <section class="arena" id="arena">
+      <canvas id="game"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <div class="eyebrow" id="eyebrow">30 second challenge</div>
+          <h1 id="title">Catch the<br>pulse.</h1>
+          <p id="message">Tap the glowing orbs before they fade. Gold is worth more, but every miss costs a heart.</p>
+          <button class="primary" id="start">Start game</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="hint">Click or tap the pulses</span>
+      <div class="lives" id="lives" aria-label="3 lives">
+        <span class="heart"></span>
+        <span class="heart"></span>
+        <span class="heart"></span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const arena = document.getElementById("arena");
+    const overlay = document.getElementById("overlay");
+    const startButton = document.getElementById("start");
+    const scoreEl = document.getElementById("score");
+    const timeEl = document.getElementById("time");
+    const livesEl = document.getElementById("lives");
+    const hintEl = document.getElementById("hint");
+    const eyebrowEl = document.getElementById("eyebrow");
+    const titleEl = document.getElementById("title");
+    const messageEl = document.getElementById("message");
+    const soundButton = document.getElementById("sound");
+
+    let width = 0;
+    let height = 0;
+    let score = 0;
+    let lives = 3;
+    let timeLeft = 30;
+    let playing = false;
+    let muted = false;
+    let particles = [];
+    let pulses = [];
+    let lastTime = 0;
+    let spawnTimer = 0;
+    let timerId = null;
+    let audioContext = null;
+
+    function resize() {
+      const rect = arena.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function updateLives() {
+      [...livesEl.children].forEach((heart, index) => {
+        heart.classList.toggle("lost", index >= lives);
+      });
+      livesEl.setAttribute("aria-label", `${lives} lives`);
+    }
+
+    function tone(frequency, duration = 0.08, volume = 0.04) {
+      if (muted) return;
+      try {
+        audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.frequency.value = frequency;
+        oscillator.type = "sine";
+        gain.gain.setValueAtTime(volume, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function spawnPulse() {
+      const gold = Math.random() < 0.18;
+      const radius = gold ? 20 : 24 + Math.random() * 8;
+      pulses.push({
+        x: radius + 18 + Math.random() * (width - radius * 2 - 36),
+        y: radius + 18 + Math.random() * (height - radius * 2 - 36),
+        radius,
+        age: 0,
+        life: Math.max(0.68, 1.32 - (30 - timeLeft) * 0.018),
+        gold,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function burst(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 45 + Math.random() * 125;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.45 + Math.random() * 0.25,
+          age: 0,
+          color,
+          size: 2 + Math.random() * 3
+        });
+      }
+    }
+
+    function loseLife() {
+      lives--;
+      updateLives();
+      tone(110, 0.16, 0.055);
+      if (lives <= 0) endGame();
+    }
+
+    function hitPulse(pulse, index) {
+      const points = pulse.gold ? 30 : 10;
+      score += points;
+      scoreEl.textContent = score;
+      burst(pulse.x, pulse.y, pulse.gold ? "#ffd166" : "#9b87ff", pulse.gold ? 18 : 12);
+      pulses.splice(index, 1);
+      tone(pulse.gold ? 660 : 440, 0.09, 0.05);
+    }
+
+    function endGame() {
+      if (!playing) return;
+      playing = false;
+      clearInterval(timerId);
+      pulses = [];
+      overlay.classList.remove("hidden");
+      eyebrowEl.textContent = "Final score";
+      titleEl.innerHTML = `${score}<br>points`;
+      messageEl.textContent = score >= 300
+        ? "Lightning reflexes. You lit up the entire board."
+        : "Nice run. The pulses are ready for another round.";
+      startButton.textContent = "Play again";
+      hintEl.textContent = "Round complete";
+    }
+
+    function startGame() {
+      score = 0;
+      lives = 3;
+      timeLeft = 30;
+      pulses = [];
+      particles = [];
+      spawnTimer = 0;
+      scoreEl.textContent = "0";
+      timeEl.textContent = "30";
+      updateLives();
+      hintEl.textContent = "Click or tap the pulses";
+      overlay.classList.add("hidden");
+      playing = true;
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function drawPulse(pulse) {
+      const remaining = 1 - pulse.age / pulse.life;
+      const pulseScale = 1 + Math.sin(pulse.phase + pulse.age * 8) * 0.06;
+      const radius = pulse.radius * pulseScale;
+      const color = pulse.gold ? "#ffd166" : "#9b87ff";
+      const glow = pulse.gold ? "rgba(255,209,102," : "rgba(155,135,255,";
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, radius * (1.15 + (1 - remaining) * 0.65), 0, Math.PI * 2);
+      ctx.fillStyle = glow + (0.08 * remaining) + ")";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 20;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pulse.x - radius * 0.28, pulse.y - radius * 0.28, radius * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.72)";
+      ctx.shadowBlur = 0;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, radius * 0.82, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * remaining);
+      ctx.strokeStyle = "rgba(255,255,255,.72)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function update(now) {
+      const dt = Math.min((now - lastTime) / 1000 || 0, 0.035);
+      lastTime = now;
+
+      if (playing) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnPulse();
+          const difficulty = 30 - timeLeft;
+          spawnTimer = Math.max(0.24, 0.72 - difficulty * 0.012) + Math.random() * 0.28;
+        }
+
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pulse = pulses[i];
+          pulse.age += dt;
+          if (pulse.age >= pulse.life) {
+            pulses.splice(i, 1);
+            burst(pulse.x, pulse.y, "#ff7ab6", 6);
+            loseLife();
+          }
+        }
+      }
+
+      particles.forEach(particle => {
+        particle.age += dt;
+        particle.vy += 180 * dt;
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+      });
+      particles = particles.filter(particle => particle.age < particle.life);
+
+      ctx.clearRect(0, 0, width, height);
+      particles.forEach(particle => {
+        ctx.globalAlpha = Math.max(0, 1 - particle.age / particle.life);
+        ctx.fillStyle = particle.color;
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      pulses.forEach(drawPulse);
+      requestAnimationFrame(update);
+    }
+
+    function pointerPosition(event) {
+      const rect = canvas.getBoundingClientRect();
+      const point = event.touches ? event.touches[0] : event;
+      return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    }
+
+    arena.addEventListener("pointerdown", event => {
+      if (!playing) return;
+      const point = pointerPosition(event);
+      let hit = false;
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const pulse = pulses[i];
+        if (Math.hypot(point.x - pulse.x, point.y - pulse.y) <= pulse.radius + 10) {
+          hitPulse(pulse, i);
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) {
+        burst(point.x, point.y, "#ff7ab6", 4);
+        loseLife();
+      }
+    });
+
+    startButton.addEventListener("click", event => {
+      event.stopPropagation();
+      startGame();
+    });
+
+    soundButton.addEventListener("click", () => {
+      muted = !muted;
+      soundButton.textContent = muted ? "×" : "♪";
+      soundButton.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(update);
+  </script>
+</body>
+</html>
