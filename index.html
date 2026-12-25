@@ -1,1 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23ffd84a%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2242%22 font-family=%22Arial%22 font-weight=%22900%22>÷</text></svg>">
+  <title>Number Rush</title>
+  <style>
+    :root {
+      --ink: #1d1b20;
+      --paper: #f8f5ed;
+      --orange: #ff6238;
+      --yellow: #ffd84a;
+      --green: #2fbf71;
+      --blue: #3d7eff;
+      --muted: #77716b;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(255, 216, 74, .45) 0 8%, transparent 8.2%),
+        radial-gradient(circle at 92% 78%, rgba(61, 126, 255, .12) 0 11%, transparent 11.2%),
+        var(--paper);
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      width: 160px;
+      height: 160px;
+      border: 2px solid rgba(29, 27, 32, .08);
+      border-radius: 50%;
+    }
+
+    body::before { left: -95px; bottom: 8%; }
+    body::after { right: -110px; top: 18%; }
+
+    .shell {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 58px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -.5px;
+    }
+
+    .brand-mark {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      background: var(--yellow);
+      box-shadow: 3px 3px 0 var(--ink);
+      font-size: 21px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .icon-button {
+      width: 43px;
+      height: 43px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      background: rgba(255,255,255,.7);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      transition: transform .15s ease, background .15s ease;
+    }
+
+    .icon-button:hover { transform: translateY(-2px); background: white; }
+
+    main {
+      display: grid;
+      grid-template-columns: 180px minmax(420px, 650px) 180px;
+      gap: 36px;
+      align-items: center;
+      min-height: calc(100vh - 126px);
+    }
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stat-card {
+      min-height: 112px;
+      padding: 18px;
+      border: 1.5px solid var(--ink);
+      border-radius: 20px;
+      background: rgba(255,255,255,.72);
+    }
+
+    .stat-card.accent { background: #fff5cf; }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      margin-top: 8px;
+      font-size: 38px;
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .game {
+      width: 100%;
+    }
+
+    .game-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .difficulty {
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      background: white;
+    }
+
+    .difficulty button {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .difficulty button.active {
+      background: var(--ink);
+      color: white;
+    }
+
+    .timer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .timer-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 0 5px rgba(255,98,56,.12);
+    }
+
+    .problem-card {
+      position: relative;
+      min-height: 305px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 30px;
+      background: white;
+      box-shadow: 9px 9px 0 var(--ink);
+      overflow: hidden;
+    }
+
+    .problem-card::before {
+      content: "";
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      left: -68px;
+      bottom: -72px;
+      border: 14px solid #ffd84a;
+      border-radius: 50%;
+      opacity: .55;
+    }
+
+    .problem {
+      display: flex;
+      align-items: baseline;
+      gap: 24px;
+      font-size: clamp(72px, 10vw, 116px);
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -7px;
+      user-select: none;
+    }
+
+    .answer-inline {
+      display: inline-grid;
+      min-width: 116px;
+      min-height: 78px;
+      place-items: center;
+      border-bottom: 5px solid var(--ink);
+      color: var(--blue);
+      letter-spacing: -4px;
+    }
+
+    .feedback {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      min-width: 88px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font-size: 12px;
+      font-weight: 900;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: .18s ease;
+    }
+
+    .feedback.show { opacity: 1; transform: translateY(0); }
+    .feedback.correct { background: var(--green); }
+    .feedback.wrong { background: var(--orange); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      max-width: 430px;
+      margin: 18px auto 0;
+    }
+
+    .key {
+      height: 64px;
+      border: 1.5px solid var(--ink);
+      border-radius: 16px;
+      background: white;
+      font-size: 22px;
+      font-weight: 900;
+      box-shadow: 0 4px 0 rgba(29,27,32,.12);
+      transition: transform .08s ease, box-shadow .08s ease, background .08s ease;
+    }
+
+    .key:hover { background: #fff9df; }
+    .key:active { transform: translateY(3px); box-shadow: none; }
+    .key.submit {
+      grid-column: span 2;
+      background: var(--yellow);
+    }
+    .key.back { background: #edf0f7; }
+
+    .side-right .stat-card:first-child { background: #ecf2ff; }
+
+    .streak-dots {
+      display: flex;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .streak-dots span {
+      width: 9px;
+      height: 9px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      background: white;
+    }
+
+    .streak-dots span.on { background: var(--orange); }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(248,245,237,.88);
+      backdrop-filter: blur(8px);
+      transition: opacity .25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal {
+      width: min(440px, 100%);
+      text-align: center;
+      border: 2px solid var(--ink);
+      border-radius: 28px;
+      background: white;
+      box-shadow: 10px 10px 0 var(--ink);
+      padding: 34px;
+    }
+
+    .modal-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 22px;
+      background: var(--yellow);
+      box-shadow: 4px 4px 0 var(--ink);
+      font-size: 34px;
+    }
+
+    .modal h1 {
+      margin: 0 0 8px;
+      font-size: 42px;
+      letter-spacing: -2px;
+    }
+
+    .modal p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .primary {
+      width: 100%;
+      height: 58px;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      background: var(--orange);
+      box-shadow: 5px 5px 0 var(--ink);
+      color: white;
+      font-size: 16px;
+      font-weight: 950;
+    }
+
+    .primary:active {
+      transform: translate(3px,3px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .shake { animation: shake .28s ease; }
+    .pop { animation: pop .22s ease; }
+
+    @keyframes shake {
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    @keyframes pop {
+      50% { transform: scale(1.06); }
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 120px minmax(400px, 1fr) 120px; gap: 16px; }
+      .stat-card { padding: 14px; }
+      .stat-value { font-size: 30px; }
+    }
+
+    @media (max-width: 700px) {
+      .shell { width: min(100% - 24px, 560px); padding-top: 14px; }
+      header { min-height: 48px; }
+      .brand { font-size: 17px; }
+      .brand-mark { width: 38px; height: 38px; }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        min-height: auto;
+        padding-top: 18px;
+      }
+      .game { grid-column: 1 / -1; grid-row: 1; }
+      .side, .side-right { display: grid; grid-template-columns: 1fr 1fr; }
+      .side { grid-column: 1; grid-row: 2; }
+      .side-right { grid-column: 2; grid-row: 2; }
+      .stat-card { min-height: 82px; padding: 12px; }
+      .stat-value { font-size: 27px; }
+      .stat-label { font-size: 9px; }
+      .problem-card { min-height: 250px; border-radius: 24px; box-shadow: 6px 6px 0 var(--ink); }
+      .problem { gap: 14px; font-size: clamp(58px, 18vw, 82px); }
+      .answer-inline { min-width: 80px; min-height: 66px; }
+      .controls { max-width: none; }
+      .key { height: 58px; }
+    }
+
+    @media (max-width: 420px) {
+      .difficulty button { padding: 7px 9px; }
+      .problem-card { min-height: 220px; }
+      .problem { font-size: 58px; letter-spacing: -4px; }
+      .answer-inline { min-width: 68px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">÷</div>
+        <span>Number Rush</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="soundButton" aria-label="Toggle sound">♪</button>
+        <button class="icon-button" id="restartButton" aria-label="Restart game">↻</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="side">
+        <div class="stat-card accent">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="score">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-value" id="accuracy">100%</div>
+        </div>
+      </aside>
+
+      <section class="game" aria-label="Mental arithmetic game">
+        <div class="game-head">
+          <div class="difficulty" aria-label="Difficulty">
+            <button class="active" data-difficulty="easy">Easy</button>
+            <button data-difficulty="medium">Medium</button>
+            <button data-difficulty="hard">Hard</button>
+          </div>
+          <div class="timer"><span class="timer-dot"></span><span id="time">60</span>s</div>
+        </div>
+
+        <div class="problem-card" id="problemCard">
+          <div class="feedback" id="feedback">Nice!</div>
+          <div class="problem">
+            <span id="left">12</span>
+            <span id="operator">+</span>
+            <span id="right">8</span>
+            <span>=</span>
+            <span class="answer-inline" id="answer"></span>
+          </div>
+        </div>
+
+        <div class="controls" id="keypad">
+          <button class="key" data-key="1">1</button>
+          <button class="key" data-key="2">2</button>
+          <button class="key" data-key="3">3</button>
+          <button class="key" data-key="4">4</button>
+          <button class="key" data-key="5">5</button>
+          <button class="key" data-key="6">6</button>
+          <button class="key" data-key="7">7</button>
+          <button class="key" data-key="8">8</button>
+          <button class="key" data-key="9">9</button>
+          <button class="key back" data-key="back" aria-label="Delete">⌫</button>
+          <button class="key" data-key="0">0</button>
+          <button class="key submit" data-key="submit">Check answer</button>
+        </div>
+      </section>
+
+      <aside class="side side-right">
+        <div class="stat-card">
+          <div class="stat-label">Streak</div>
+          <div class="stat-value" id="streak">0</div>
+          <div class="streak-dots" id="streakDots">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Best</div>
+          <div class="stat-value" id="best">0</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-icon" id="modalIcon">⚡</div>
+      <h1 id="modalTitle">Ready?</h1>
+      <p id="modalText">Solve as many questions as you can in 60 seconds.</p>
+      <button class="primary" id="startButton">Start game</button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      score: 0,
+      streak: 0,
+      answered: 0,
+      correct: 0,
+      seconds: 60,
+      answer: "",
+      solution: 0,
+      difficulty: "easy",
+      running: false,
+      sound: true,
+      timer: null
+    };
+
+    const els = {
+      left: document.getElementById("left"),
+      right: document.getElementById("right"),
+      operator: document.getElementById("operator"),
+      answer: document.getElementById("answer"),
+      score: document.getElementById("score"),
+      accuracy: document.getElementById("accuracy"),
+      streak: document.getElementById("streak"),
+      best: document.getElementById("best"),
+      time: document.getElementById("time"),
+      feedback: document.getElementById("feedback"),
+      card: document.getElementById("problemCard"),
+      overlay: document.getElementById("overlay"),
+      modalIcon: document.getElementById("modalIcon"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalText: document.getElementById("modalText"),
+      startButton: document.getElementById("startButton"),
+      dots: [...document.querySelectorAll("#streakDots span")]
+    };
+
+    els.best.textContent = localStorage.getItem("numberRushBest") || "0";
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function makeProblem() {
+      let a, b, op, solution;
+      const difficulty = state.difficulty;
+
+      if (difficulty === "easy") {
+        op = ["+", "-", "×"][randomInt(0, 2)];
+        if (op === "+") {
+          a = randomInt(2, 20); b = randomInt(2, 20); solution = a + b;
+        } else if (op === "-") {
+          a = randomInt(8, 30); b = randomInt(2, a); solution = a - b;
+        } else {
+          a = randomInt(2, 10); b = randomInt(2, 10); solution = a * b;
+        }
+      } else if (difficulty === "medium") {
+        op = ["+", "-", "×", "÷"][randomInt(0, 3)];
+        if (op === "+") {
+          a = randomInt(18, 75); b = randomInt(18, 75); solution = a + b;
+        } else if (op === "-") {
+          a = randomInt(35, 150); b = randomInt(10, a); solution = a - b;
+        } else if (op === "×") {
+          a = randomInt(6, 15); b = randomInt(6, 15); solution = a * b;
+        } else {
+          b = randomInt(2, 12); solution = randomInt(2, 12); a = b * solution;
+        }
+      } else {
+        op = ["+", "-", "×", "÷"][randomInt(0, 3)];
+        if (op === "+") {
+          a = randomInt(80, 240); b = randomInt(80, 240); solution = a + b;
+        } else if (op === "-") {
+          a = randomInt(120, 500); b = randomInt(40, a); solution = a - b;
+        } else if (op === "×") {
+          a = randomInt(11, 25); b = randomInt(11, 25); solution = a * b;
+        } else {
+          b = randomInt(3, 20); solution = randomInt(3, 20); a = b * solution;
+        }
+      }
+
+      els.left.textContent = a;
+      els.right.textContent = b;
+      els.operator.textContent = op;
+      state.solution = solution;
+      state.answer = "";
+      els.answer.textContent = "";
+    }
+
+    function updateStats() {
+      els.score.textContent = state.score;
+      els.streak.textContent = state.streak;
+      els.accuracy.textContent = state.answered
+        ? Math.round(state.correct / state.answered * 100) + "%"
+        : "100%";
+      els.dots.forEach((dot, i) => dot.classList.toggle("on", i < Math.min(state.streak, 5)));
+    }
+
+    function beep(ok) {
+      if (!state.sound) return;
+      try {
+        const context = new AudioContext();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.frequency.value = ok ? 520 : 180;
+        oscillator.type = ok ? "sine" : "triangle";
+        gain.gain.setValueAtTime(.08, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .12);
+        oscillator.start();
+        oscillator.stop(context.currentTime + .12);
+      } catch (_) {}
+    }
+
+    function showFeedback(text, correct) {
+      els.feedback.textContent = text;
+      els.feedback.className = "feedback show " + (correct ? "correct" : "wrong");
+      setTimeout(() => els.feedback.className = "feedback", 650);
+    }
+
+    function submitAnswer() {
+      if (!state.running || state.answer === "") return;
+
+      state.answered++;
+      if (Number(state.answer) === state.solution) {
+        state.correct++;
+        state.streak++;
+        const bonus = state.streak > 0 && state.streak % 5 === 0 ? 5 : 0;
+        state.score += 10 + bonus;
+        showFeedback(bonus ? "+15 streak!" : "Nice!", true);
+        beep(true);
+        els.card.classList.remove("pop");
+        void els.card.offsetWidth;
+        els.card.classList.add("pop");
+      } else {
+        state.streak = 0;
+        showFeedback(String(state.solution), false);
+        beep(false);
+        els.card.classList.remove("shake");
+        void els.card.offsetWidth;
+        els.card.classList.add("shake");
+      }
+      updateStats();
+      setTimeout(makeProblem, 280);
+    }
+
+    function handleKey(key) {
+      if (!state.running) return;
+      if (/^\d$/.test(key)) {
+        if (state.answer.length < 4) {
+          state.answer += key;
+          els.answer.textContent = state.answer;
+        }
+      } else if (key === "back") {
+        state.answer = state.answer.slice(0, -1);
+        els.answer.textContent = state.answer;
+      } else if (key === "submit") {
+        submitAnswer();
+      }
+    }
+
+    document.getElementById("keypad").addEventListener("click", event => {
+      const button = event.target.closest("[data-key]");
+      if (button) handleKey(button.dataset.key);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (/^\d$/.test(event.key)) handleKey(event.key);
+      if (event.key === "Backspace") handleKey("back");
+      if (event.key === "Enter") handleKey("submit");
+    });
+
+    document.querySelectorAll(".difficulty button").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".difficulty button").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        state.difficulty = button.dataset.difficulty;
+        if (!state.running) makeProblem();
+      });
+    });
+
+    function startGame() {
+      clearInterval(state.timer);
+      state.score = 0;
+      state.streak = 0;
+      state.answered = 0;
+      state.correct = 0;
+      state.seconds = 60;
+      state.running = true;
+      els.time.textContent = "60";
+      els.overlay.classList.add("hidden");
+      updateStats();
+      makeProblem();
+
+      state.timer = setInterval(() => {
+        state.seconds--;
+        els.time.textContent = state.seconds;
+        if (state.seconds <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      clearInterval(state.timer);
+      state.running = false;
+      const best = Math.max(Number(localStorage.getItem("numberRushBest") || 0), state.score);
+      localStorage.setItem("numberRushBest", best);
+      els.best.textContent = best;
+      els.modalIcon.textContent = "🏆";
+      els.modalTitle.textContent = "Time!";
+      els.modalText.textContent = `${state.score} points · ${state.correct} correct · ${els.accuracy.textContent} accuracy`;
+      els.startButton.textContent = "Play again";
+      els.overlay.classList.remove("hidden");
+    }
+
+    els.startButton.addEventListener("click", startGame);
+    document.getElementById("restartButton").addEventListener("click", startGame);
+    document.getElementById("soundButton").addEventListener("click", event => {
+      state.sound = !state.sound;
+      event.currentTarget.textContent = state.sound ? "♪" : "×";
+    });
+
+    makeProblem();
+  </script>
+</body>
+</html>
