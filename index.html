@@ -818,11 +818,11 @@
       state.correct = 0;
       state.seconds = 60;
       state.running = true;
+      startMusic();
       els.time.textContent = "60";
       els.overlay.classList.add("hidden");
       updateStats();
       makeProblem();
-      startMusic();
 
       state.timer = setInterval(() => {
         state.seconds--;
