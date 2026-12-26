@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffd84a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.svg">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23ffd84a%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2242%22 font-family=%22Arial%22 font-weight=%22900%22>÷</text></svg>">
   <title>Number Rush</title>
   <style>
@@ -446,6 +449,7 @@
         <span>Number Rush</span>
       </div>
       <div class="top-actions">
+        <button class="icon-button" id="installButton" aria-label="Install game" title="تثبيت اللعبة" hidden>↓</button>
         <button class="icon-button" id="soundButton" aria-label="Toggle sound">♪</button>
         <button class="icon-button" id="voiceButton" aria-label="Toggle Arabic voice assistant" title="المساعد الصوتي العربي">مـ</button>
         <button class="icon-button" id="restartButton" aria-label="Restart game">↻</button>
@@ -941,6 +945,37 @@
       else window.speechSynthesis?.cancel();
     });
 
+    let installPrompt = null;
+    const installButton = document.getElementById("installButton");
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.hidden = false;
+    });
+    installButton.addEventListener("click", async () => {
+      if (!installPrompt) {
+        alert("للتثبيت، افتح قائمة المتصفح واختر \"تثبيت التطبيق\" أو \"إضافة إلى الشاشة الرئيسية\".");
+        return;
+      }
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installButton.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      installPrompt = null;
+      installButton.hidden = true;
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.error("Could not register game service worker.", error);
+        });
+      });
+    }
+
+    updateVoiceAvailability();
     makeProblem();
   </script>
 </body>

@@ -1,0 +1,20 @@
+{
+  "name": "Number Rush",
+  "short_name": "Number Rush",
+  "description": "A fast mental arithmetic game with Arabic voice prompts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f5ed",
+  "theme_color": "#ffd84a",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
