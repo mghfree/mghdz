@@ -447,7 +447,6 @@
       </div>
       <div class="top-actions">
         <button class="icon-button" id="soundButton" aria-label="Toggle sound">♪</button>
-        <button class="icon-button" id="musicButton" aria-label="Disable background music" title="Toggle background music">♫</button>
         <button class="icon-button" id="voiceButton" aria-label="Toggle Arabic voice assistant" title="المساعد الصوتي العربي">مـ</button>
         <button class="icon-button" id="restartButton" aria-label="Restart game">↻</button>
       </div>
@@ -540,7 +539,7 @@
       difficulty: "easy",
       running: false,
       sound: true,
-      music: true,
+      music: false,
       musicContext: null,
       musicTimer: null,
       musicStep: 0,
@@ -851,16 +850,6 @@
     document.getElementById("soundButton").addEventListener("click", event => {
       state.sound = !state.sound;
       event.currentTarget.textContent = state.sound ? "♪" : "×";
-    });
-    document.getElementById("musicButton").addEventListener("click", event => {
-      state.music = !state.music;
-      event.currentTarget.textContent = state.music ? "♫" : "×";
-      event.currentTarget.setAttribute(
-        "aria-label",
-        state.music ? "Disable background music" : "Enable background music"
-      );
-      if (state.music) startMusic();
-      else stopMusic();
     });
     document.getElementById("voiceButton").addEventListener("click", event => {
       state.arabicVoice = !state.arabicVoice;
