@@ -544,6 +544,7 @@
       musicTimer: null,
       musicStep: 0,
       arabicVoice: true,
+      voiceReady: false,
       timer: null
     };
 
@@ -573,19 +574,28 @@
       return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
-    function speakArabic(text, onfinish) {
-      if (!state.arabicVoice || !("speechSynthesis" in window)) return null;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
+    function getArabicVoice() {
+      if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices();
-      utterance.voice = voices.find(voice => /^ar(-|$)/i.test(voice.lang))
+      return voices.find(voice => /^ar([-_]|$)/i.test(voice.lang))
+        || voices.find(voice => /^ar\b/i.test(voice.lang))
         || voices.find(voice => /Arabic|العربية/i.test(voice.name))
         || null;
+    }
+
+    function speakArabic(text, onfinish) {
+      if (!state.arabicVoice || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return null;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const arabicVoice = getArabicVoice();
+      if (arabicVoice) utterance.voice = arabicVoice;
       utterance.lang = "ar";
       utterance.rate = 0.8;
       utterance.pitch = 1;
+      utterance.volume = 1;
       utterance.onend = onfinish;
       utterance.onerror = onfinish;
+      window.speechSynthesis.resume();
       window.speechSynthesis.speak(utterance);
       return utterance;
     }
@@ -610,6 +620,26 @@
 
     function readProblem(a, b, op) {
       speakArabic(`السؤال: ${a} ${arabicOperator(op)} ${b}. ما الجواب؟`);
+    }
+
+    function updateVoiceAvailability() {
+      const supported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+      state.voiceReady = supported && (getArabicVoice() !== null || window.speechSynthesis.getVoices().length === 0);
+      const voiceButton = document.getElementById("voiceButton");
+      if (supported) {
+        voiceButton.title = "المساعد الصوتي العربي";
+        voiceButton.disabled = false;
+      } else {
+        state.arabicVoice = false;
+        voiceButton.title = "المساعد الصوتي غير مدعوم على هذا الجهاز";
+        voiceButton.disabled = true;
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.addEventListener?.("voiceschanged", updateVoiceAvailability);
+      document.addEventListener("touchend", () => window.speechSynthesis.resume(), { once: true });
+      document.addEventListener("click", () => window.speechSynthesis.resume(), { once: true });
     }
 
     function makeProblem() {
@@ -817,10 +847,12 @@
       state.correct = 0;
       state.seconds = 60;
       state.running = true;
+      window.speechSynthesis?.resume();
       startMusic();
       els.time.textContent = "60";
       els.overlay.classList.add("hidden");
       updateStats();
+      updateVoiceAvailability();
       makeProblem();
 
       state.timer = setInterval(() => {
