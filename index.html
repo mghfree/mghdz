@@ -584,10 +584,12 @@
     }
 
     function speakArabic(text, onfinish) {
-      if (!state.arabicVoice || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return null;
+      if (!state.arabicVoice) return null;
+      const arabicVoice = getArabicVoice();
+      if (!arabicVoice) return null;
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return null;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      const arabicVoice = getArabicVoice();
       if (arabicVoice) utterance.voice = arabicVoice;
       utterance.lang = "ar";
       utterance.rate = 0.8;
@@ -600,8 +602,39 @@
       return utterance;
     }
 
-    function speakThenNextProblem(text) {
-      const utterance = speakArabic(text, () => {
+    function playFallbackArabic(parts, onfinish) {
+      if (!state.arabicVoice || !parts?.length) return null;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      let index = 0;
+      const fallback = new Audio();
+      fallback.preload = "auto";
+      const finish = () => onfinish?.();
+      const playNext = () => {
+        if (index >= parts.length) {
+          finish();
+          return;
+        }
+        fallback.onended = () => {
+          index++;
+          playNext();
+        };
+        fallback.onerror = () => {
+          index++;
+          playNext();
+        };
+        fallback.src = `audio/ar-${parts[index]}.mp3`;
+        fallback.play().catch(finish);
+      };
+      playNext();
+      return fallback;
+    }
+
+    function speakWithFallback(text, parts, onfinish) {
+      return speakArabic(text, onfinish) || playFallbackArabic(parts, onfinish);
+    }
+
+    function speakThenNextProblem(text, parts) {
+      const utterance = speakWithFallback(text, parts, () => {
         if (state.running) makeProblem();
       });
       if (!utterance) {
@@ -619,21 +652,23 @@
     }
 
     function readProblem(a, b, op) {
-      speakArabic(`السؤال: ${a} ${arabicOperator(op)} ${b}. ما الجواب؟`);
+      const operatorPart = op === "+" ? "plus" : op === "-" ? "minus" : op === "×" ? "times" : "divide";
+      speakWithFallback(
+        `السؤال: ${a} ${arabicOperator(op)} ${b}. ما الجواب؟`,
+        ["question", `number-${a}`, operatorPart, `number-${b}`, "what-answer"],
+        null
+      );
     }
 
     function updateVoiceAvailability() {
+      const hasFallbackAudio = "HTMLMediaElement" in window;
       const supported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-      state.voiceReady = supported && (getArabicVoice() !== null || window.speechSynthesis.getVoices().length === 0);
+      state.voiceReady = hasFallbackAudio || supported;
       const voiceButton = document.getElementById("voiceButton");
-      if (supported) {
-        voiceButton.title = "المساعد الصوتي العربي";
-        voiceButton.disabled = false;
-      } else {
-        state.arabicVoice = false;
-        voiceButton.title = "المساعد الصوتي غير مدعوم على هذا الجهاز";
-        voiceButton.disabled = true;
-      }
+      voiceButton.title = supported
+        ? "المساعد الصوتي العربي"
+        : "المساعد الصوتي العربي بالصوت المسجل";
+      voiceButton.disabled = false;
     }
 
     if ("speechSynthesis" in window) {
@@ -791,7 +826,10 @@
         els.card.classList.remove("pop");
         void els.card.offsetWidth;
         els.card.classList.add("pop");
-        speakThenNextProblem(bonus ? "ممتاز! إجابة رائعة." : "أحسنت! إجابة صحيحة.");
+        speakThenNextProblem(
+          bonus ? "ممتاز! إجابة رائعة." : "أحسنت! إجابة صحيحة.",
+          bonus ? ["excellent"] : ["correct"]
+        );
       } else {
         state.streak = 0;
         showFeedback(String(state.solution), false);
@@ -799,7 +837,10 @@
         els.card.classList.remove("shake");
         void els.card.offsetWidth;
         els.card.classList.add("shake");
-        speakThenNextProblem(`إجابة خاطئة. الإجابة الصحيحة هي ${state.solution}.`);
+        speakThenNextProblem(
+          `إجابة خاطئة. الإجابة الصحيحة هي ${state.solution}.`,
+          ["wrong", "correct-answer", `number-${state.solution}`]
+        );
       }
       updateStats();
     }
@@ -874,7 +915,10 @@
       els.modalText.textContent = `${state.score} points · ${state.correct} correct · ${els.accuracy.textContent} accuracy`;
       els.startButton.textContent = "Play again";
       els.overlay.classList.remove("hidden");
-      speakArabic(`انتهى الوقت. سجلت ${state.score} نقطة، مع ${state.correct} إجابة صحيحة.`);
+      speakWithFallback(
+        `انتهى الوقت. سجلت ${state.score} نقطة، مع ${state.correct} إجابة صحيحة.`,
+        ["time-ended", "scored", `number-${state.score}`, "points", "with", `number-${state.correct}`, "answers"]
+      );
     }
 
     els.startButton.addEventListener("click", startGame);
@@ -890,7 +934,10 @@
         "aria-label",
         state.arabicVoice ? "Disable Arabic voice assistant" : "Enable Arabic voice assistant"
       );
-      if (state.arabicVoice) speakArabic("تم تشغيل المساعد الصوتي العربي.");
+      if (state.arabicVoice) speakWithFallback(
+        "تم تشغيل المساعد الصوتي العربي.",
+        ["voice-on"]
+      );
       else window.speechSynthesis?.cancel();
     });
 
