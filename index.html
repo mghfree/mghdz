@@ -427,6 +427,10 @@
     }
 
     @media (max-width: 420px) {
+      .brand { gap: 8px; font-size: 15px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .top-actions { gap: 4px; }
+      .icon-button { width: 34px; height: 34px; font-size: 16px; }
       .difficulty button { padding: 7px 9px; }
       .problem-card { min-height: 220px; }
       .problem { font-size: 58px; letter-spacing: -4px; }
@@ -443,6 +447,7 @@
       </div>
       <div class="top-actions">
         <button class="icon-button" id="soundButton" aria-label="Toggle sound">♪</button>
+        <button class="icon-button" id="musicButton" aria-label="Disable background music" title="Toggle background music">♫</button>
         <button class="icon-button" id="voiceButton" aria-label="Toggle Arabic voice assistant" title="المساعد الصوتي العربي">مـ</button>
         <button class="icon-button" id="restartButton" aria-label="Restart game">↻</button>
       </div>
@@ -535,6 +540,10 @@
       difficulty: "easy",
       running: false,
       sound: true,
+      music: true,
+      musicContext: null,
+      musicTimer: null,
+      musicStep: 0,
       arabicVoice: true,
       timer: null
     };
@@ -677,6 +686,58 @@
       } catch (_) {}
     }
 
+    function startMusic() {
+      if (!state.music || !state.running || state.musicTimer) return;
+      const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextConstructor) return;
+
+      const context = new AudioContextConstructor();
+      state.musicContext = context;
+      context.resume().catch(error => {
+        console.error("Background music could not start.", error);
+        if (state.musicContext === context) stopMusic();
+      });
+
+      const melody = [
+        523.25, 659.25, 783.99, 659.25,
+        440, 523.25, 659.25, 523.25,
+        587.33, 698.46, 880, 698.46,
+        392, 493.88, 587.33, 493.88
+      ];
+      const playTone = (frequency, duration, volume) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(.0001, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(volume, context.currentTime + .025);
+        gain.gain.exponentialRampToValueAtTime(.0001, context.currentTime + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + duration);
+      };
+      const playStep = () => {
+        if (state.musicContext !== context || !state.running || !state.music) return;
+        const note = melody[state.musicStep % melody.length];
+        playTone(note, .28, .018);
+        if (state.musicStep % 4 === 0) playTone(note / 2, .38, .009);
+        state.musicStep++;
+      };
+
+      state.musicStep = 0;
+      playStep();
+      state.musicTimer = setInterval(playStep, 320);
+    }
+
+    function stopMusic() {
+      clearInterval(state.musicTimer);
+      state.musicTimer = null;
+      const context = state.musicContext;
+      state.musicContext = null;
+      if (context && context.state !== "closed") context.close();
+    }
+
     function showFeedback(text, correct) {
       els.feedback.textContent = text;
       els.feedback.className = "feedback show " + (correct ? "correct" : "wrong");
@@ -758,6 +819,7 @@
       els.overlay.classList.add("hidden");
       updateStats();
       makeProblem();
+      startMusic();
 
       state.timer = setInterval(() => {
         state.seconds--;
@@ -769,6 +831,7 @@
     function endGame() {
       clearInterval(state.timer);
       state.running = false;
+      stopMusic();
       const best = Math.max(Number(localStorage.getItem("numberRushBest") || 0), state.score);
       localStorage.setItem("numberRushBest", best);
       els.best.textContent = best;
@@ -785,6 +848,16 @@
     document.getElementById("soundButton").addEventListener("click", event => {
       state.sound = !state.sound;
       event.currentTarget.textContent = state.sound ? "♪" : "×";
+    });
+    document.getElementById("musicButton").addEventListener("click", event => {
+      state.music = !state.music;
+      event.currentTarget.textContent = state.music ? "♫" : "×";
+      event.currentTarget.setAttribute(
+        "aria-label",
+        state.music ? "Disable background music" : "Enable background music"
+      );
+      if (state.music) startMusic();
+      else stopMusic();
     });
     document.getElementById("voiceButton").addEventListener("click", event => {
       state.arabicVoice = !state.arabicVoice;
